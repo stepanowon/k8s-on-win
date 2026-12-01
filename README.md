@@ -430,11 +430,15 @@ helm repo update
 # service 타입을 LB로 설정하고 LB의 IP 주소를 192.168.56.60으로 설정. 이를 위해 metalLB가 미리 설정되어야 함
 kubectl create ns haproxy-controller
 helm upgrade -i -n haproxy-controller haproxy-ingress haproxytech/kubernetes-ingress \
-  --set controller.service.type=LoadBalancer \
-  --set controller.service.loadBalancerIP=192.168.56.60 \
-  --set controller.ingressClass=haproxy \
-  --set controller.ingressClassResource.name=haproxy \
-  --set controller.ingressClassResource.enabled=true
+--set controller.service.type=LoadBalancer \
+--set controller.service.loadBalancerIP=192.168.56.60 \
+--set controller.ingressClass=haproxy \
+--set controller.ingressClassResource.name=haproxy \
+--set controller.ingressClassResource.enabled=true \
+--set controller.service.enablePorts.quic=false \
+--set-string controller.extraArgs[0]=--disable-quic \
+--set controller.resources.requests.memory=256Mi \
+--set controller.resources.limits.memory=512Mi
 
 # 설치된 구성요소 확인
 kubectl get all -n haproxy-controller
