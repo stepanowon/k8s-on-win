@@ -10,5 +10,3 @@ apt update
 DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" upgrade
 
 ufw disable
-
-apt-get install -y virtualbox-guest-additions-iso
