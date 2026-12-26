@@ -9,7 +9,7 @@ export NEEDRESTART_SUSPEND=1
 readonly CONTAINERD_VERSION="2.3.3"
 readonly RUNC_VERSION="1.5.0"
 readonly CNI_PLUGINS_VERSION="1.9.1"
-readonly PAUSE_IMAGE="registry.k8s.io/pause:3.10"
+readonly PAUSE_IMAGE="registry.k8s.io/pause:3.10.2"
 
 readonly CONTAINERD_CONFIG="/etc/containerd/config.toml"
 readonly DOWNLOAD_DIR="/tmp/container-runtime-install"
@@ -75,8 +75,8 @@ if [[ "${ID}" != "ubuntu" ]]; then
     fail "이 스크립트는 Ubuntu용입니다. 현재 OS: ${ID}"
 fi
 
-if [[ "${VERSION_ID}" != "24.04" ]]; then
-    echo "[WARN] Ubuntu 24.04가 아닙니다. 현재 버전: ${VERSION_ID}"
+if [[ "${VERSION_ID}" != "26.04" ]]; then
+    echo "[WARN] Ubuntu 26.04가 아닙니다. 현재 버전: ${VERSION_ID}"
 fi
 
 ########################################

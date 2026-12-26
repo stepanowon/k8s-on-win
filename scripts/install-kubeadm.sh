@@ -6,7 +6,7 @@ export DEBIAN_FRONTEND=noninteractive
 export NEEDRESTART_MODE=a
 export NEEDRESTART_SUSPEND=1
 
-readonly KUBERNETES_MINOR_VERSION="v1.36"
+readonly KUBERNETES_MINOR_VERSION="v1.37"
 readonly KUBERNETES_KEYRING="/etc/apt/keyrings/kubernetes-apt-keyring.gpg"
 readonly KUBERNETES_REPOSITORY_FILE="/etc/apt/sources.list.d/kubernetes.list"
 
@@ -37,7 +37,7 @@ apt-get install -y \
     gpg
 
 ########################################
-# Add Kubernetes v1.36 repository
+# Add Kubernetes v1.37 repository
 ########################################
 
 log "Kubernetes ${KUBERNETES_MINOR_VERSION} 저장소 등록"

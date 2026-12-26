@@ -53,7 +53,7 @@ sudo chmod 666 /var/run/docker.sock
 #### kubectl : k8s 버전에 따라 달라질 수 있음
 
 ```
-curl -LO https://dl.k8s.io/release/v1.36.2/bin/linux/amd64/kubectl
+curl -LO https://dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl
 sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
 rm kubectl
 ```
@@ -86,7 +86,7 @@ rm get_helm.sh
 ## (선택)윈도우 Powershell에서 클라이언트 도구를 사용하고 싶다면
 
 - kubectl
-  - https://dl.k8s.io/release/v1.36.2/bin/windows/amd64/kubectl.exe
+  - https://dl.k8s.io/release/v1.37.4/bin/windows/amd64/kubectl.exe
   - k8s 버전에 따라 달라질 수 있음
 - argocd CLI
   - https://github.com/argoproj/argo-cd/releases/tag/v3.4.5

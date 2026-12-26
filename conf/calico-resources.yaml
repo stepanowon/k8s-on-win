@@ -7,6 +7,9 @@ metadata:
 spec:
   # Configures Calico networking.
   calicoNetwork:
+    # VirtualBox NAT 주소(10.0.2.15)는 모든 VM이 같으므로 k8s 노드의 InternalIP를 사용함
+    nodeAddressAutodetectionV4:
+      kubernetes: NodeInternalIP
     ipPools:
     - name: default-ipv4-ippool
       blockSize: 26
