@@ -201,9 +201,9 @@ wsl.exe -l -v
   - master2 : 192.168.56.202 - 2vcpu, 4GB Memory (선택 사항)
   - master3 : 192.168.56.203 - 2vcpu, 4GB Memory (선택 사항)
   - API 서버용 가상 IP : 192.168.56.200
-  - worker1 : 192.168.56.211 - 1vcpu, 3GB Memory
-  - worker2 : 192.168.56.212 - 1vcpu, 3GB Memory
-  - worker3 : 192.168.56.213 - 1vcpu, 3GB Memory
+  - worker1 : 192.168.56.211 - 1vcpu, 2GB Memory
+  - worker2 : 192.168.56.212 - 1vcpu, 2GB Memory
+  - worker3 : 192.168.56.213 - 1vcpu, 2GB Memory
 - 설치된 소프트웨어 : git, containerd, kubeadm
   - kubeadm v1.37 도구를 이용해 k8s 구성
 - user1/asdf 로 사용자 생성
@@ -223,11 +223,11 @@ cd k8s-on-win
 git switch v1.37
 
 # 다음 중 하나를 선택하여 설치
-# (1) master1만 설치
+# (1) 기본 설치 : master1, worker1~3 (VM 메모리 합계 10GB)
 vagrant up
-# (2) master1~3 모두 설치 (HA 구성, VM 메모리 합계 21GB)
+# (2) HA 구성 : master1~3, worker1~3 (VM 메모리 합계 18GB)
 vagrant up master1 master2 master3 worker1 worker2 worker3
-# (3) 메모리가 부족하면 worker를 줄여서 설치 (VM 메모리 합계 15GB)
+# (3) HA 구성에서 메모리가 부족하면 worker를 줄여서 설치 : master1~3, worker1 (VM 메모리 합계 14GB)
 vagrant up master1 master2 master3 worker1
 
 # 설치가 완료된 후 reload
