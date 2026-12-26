@@ -8,6 +8,7 @@
 ## 목차
 
 - [클라이언트 도구 설정 방법](#클라이언트-도구-설정-방법)
+- [Hyper-V 끄기](#hyper-v-끄기)
 - [k8s 설치](#기본-설치-사항--k8s-137)
 - [metalLB 설치](#metallb-설치-v0161-기준)
 - [Ingress NGINX controller](#ingress-nginx-controller-테스트)
@@ -16,11 +17,172 @@
 ## 클라이언트 도구 설정 방법
 
 - [윈도우 사용자를 위한 클라이언트 도구 설정 가이드](client-setup.md)
+  - WSL2 대신 Hyper-V가 필요 없는 WSL1을 사용함
 - 설치하는 도구
   - kubectl
   - argocd cli
   - kubectl argo rollouts
   - helm
+
+## Hyper-V 끄기
+
+Hyper-V가 켜져 있으면 VirtualBox가 호환 모드로 동작하여 VM이 느려지거나 몇 분씩 멈출 수 있습니다. k8s를 설치하기 전에 Hyper-V를 끕니다. WSL2, 메모리 무결성 등도 Hyper-V를 사용하므로 함께 꺼야 합니다.
+
+> **주의**
+>
+> - 메모리 무결성을 비롯한 Windows 보안 기능이 꺼지므로 PC의 보안 수준이 낮아집니다. 실습이 끝나면 [원래대로 되돌리기](#원래대로-되돌리기)를 진행하세요.
+> - WSL2, Docker Desktop, Windows 샌드박스, Hyper-V VM을 사용할 수 없습니다. WSL2를 사용하고 있다면 **2번 단계에서 먼저** WSL1으로 변환하세요.
+> - BitLocker(장치 암호화)를 사용한다면 재부팅할 때 복구 키를 요구할 수 있으므로 https://aka.ms/myrecoverykey 에서 복구 키를 미리 확인하세요.
+> - 회사에서 관리하는 PC는 관리자에게 먼저 문의하세요.
+
+### 관리자 권한으로 PowerShell 실행
+
+아래의 모든 명령어는 **관리자 권한으로 실행한 PowerShell**에서 실행해야 합니다. 일반 권한으로 실행하면 '액세스가 거부되었습니다' 오류가 발생하고 설정이 변경되지 않습니다.
+
+- 시작 메뉴에서 'PowerShell'을 검색한 후 마우스 오른쪽 버튼을 클릭하여 '관리자 권한으로 실행' 선택
+- 창 제목에 '관리자'가 표시되는지 확인
+- Windows PowerShell 5.1과 PowerShell 7 모두 사용할 수 있음
+
+### 1. 현재 상태 확인
+
+다음 명령어를 실행하여 `False`가 나오면 이미 꺼져 있으므로 다음 단계는 필요하지 않습니다.
+
+```powershell
+(Get-CimInstance Win32_ComputerSystem).HypervisorPresent
+```
+
+### 2. WSL2를 WSL1으로 변환
+
+WSL2를 사용하지 않는다면 이 단계는 넘어갑니다. Hyper-V를 꺼도 WSL2 배포판은 WSL1으로 자동 변환되지 않고 실행할 수 없는 상태가 됩니다. 변환에는 WSL2가 필요하므로 **Hyper-V를 끄기 전에** 진행합니다.
+
+```powershell
+# 배포판 이름과 버전 확인
+wsl.exe -l -v
+
+# VERSION이 2인 배포판을 WSL1으로 변환. 배포판 이름이 다르면 Ubuntu-24.04를 바꿔서 실행
+wsl.exe --shutdown
+wsl.exe --set-version Ubuntu-24.04 1
+wsl.exe --set-default-version 1
+
+# VERSION이 1인지 확인
+wsl.exe -l -v
+```
+
+- VERSION이 2인 배포판이 여러 개라면 각각 변환함
+- 변환 전에 백업하려면 [클라이언트 도구 설정 가이드](client-setup.md#wsl2를-이미-사용하고-있다면-wsl1으로-변환)를 참고
+- WSL1에서는 Docker를 실행할 수 없음
+
+### 3. Windows 기능 끄기
+
+다음 명령어는 Hyper-V, 가상 머신 플랫폼, Windows 하이퍼바이저 플랫폼, Windows 샌드박스 중에서 켜져 있는 기능만 끕니다. 재부팅은 5번에서 한 번만 합니다.
+
+```powershell
+$names = 'Microsoft-Hyper-V-All', 'VirtualMachinePlatform', 'HypervisorPlatform', 'Containers-DisposableClientVM'
+$enabled = Get-CimInstance Win32_OptionalFeature |
+  Where-Object { $_.InstallState -eq 1 -and $_.Name -in $names } |
+  ForEach-Object { $_.Name }
+
+# 켜져 있던 기능 목록 백업 (되돌릴 때 사용). 이미 백업 파일이 있으면 덮어쓰지 않음
+if (-not (Test-Path "$HOME\windows-features-backup.txt")) {
+  Set-Content "$HOME\windows-features-backup.txt" $enabled
+}
+
+# 켜져 있는 기능 끄기
+foreach ($name in $enabled) {
+  dism.exe /online /disable-feature /featurename:$name /norestart
+}
+```
+
+> 명령어 대신 '제어판 - 프로그램 및 기능 - Windows 기능 켜기/끄기'에서 다음 항목의 체크를 해제해도 됩니다. 목록에 없는 항목은 넘어가고, 다시 시작하라는 창이 나타나면 '다시 시작 안 함'을 선택합니다. 이 방법을 사용하면 기능 목록이 백업되지 않으므로 되돌릴 때도 제어판에서 직접 체크합니다.
+>
+> - Hyper-V
+> - Virtual Machine Platform(가상 머신 플랫폼)
+> - Windows 하이퍼바이저 플랫폼
+> - Windows 샌드박스
+
+### 4. 하이퍼바이저와 보안 기능 끄기
+
+**관리자 권한**으로 실행한 PowerShell에서 다음 명령어를 실행합니다.
+
+```powershell
+$dg = 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard'
+
+# 현재 설정 백업 (되돌릴 때 사용). 이미 백업 파일이 있으면 덮어쓰지 않음
+if (-not (Test-Path "$HOME\deviceguard-backup.reg")) {
+  reg export 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard' "$HOME\deviceguard-backup.reg"
+}
+
+# BitLocker를 사용한다면 다음 재부팅 한 번만 일시 중지
+if ((Get-BitLockerVolume -MountPoint C:).ProtectionStatus -eq 'On') {
+  Suspend-BitLocker -MountPoint C: -RebootCount 1
+}
+
+# 하이퍼바이저 끄기
+bcdedit /set hypervisorlaunchtype off
+
+# 메모리 무결성 등 하이퍼바이저를 사용하는 보안 기능 끄기
+Set-ItemProperty $dg EnableVirtualizationBasedSecurity 0 -Type DWord
+Get-ChildItem "$dg\Scenarios" | Where-Object { $_.GetValue('Enabled') -eq 1 } |
+  ForEach-Object { Set-ItemProperty $_.PSPath Enabled 0 -Type DWord }
+```
+
+### 5. 다시 시작 후 확인
+
+시작 메뉴에서 반드시 **'다시 시작'**을 선택합니다. '시스템 종료' 후 전원을 다시 켜면 Windows의 '빠른 시작' 기능 때문에 이전 상태가 복원되어 설정이 적용되지 않습니다. 다음 명령어로 다시 시작할 수도 있습니다. 바로 다시 시작되므로 작업 중인 파일을 먼저 저장하세요.
+
+```powershell
+shutdown /r /t 0
+```
+
+다시 시작한 후 1번 명령어를 다시 실행하여 `False`가 나오는지 확인합니다. `True`가 나오면 'Windows 보안 - 장치 보안 - 코어 격리'에서 메모리 무결성이 꺼져 있는지 확인하고 한 번 더 '다시 시작'합니다.
+
+### 원래대로 되돌리기
+
+**관리자 권한**으로 실행한 PowerShell에서 다음 명령어를 실행합니다.
+
+```powershell
+if ((Get-BitLockerVolume -MountPoint C:).ProtectionStatus -eq 'On') {
+  Suspend-BitLocker -MountPoint C: -RebootCount 1
+}
+bcdedit /set hypervisorlaunchtype auto
+Remove-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard' EnableVirtualizationBasedSecurity
+reg import "$HOME\deviceguard-backup.reg"
+
+# 3번에서 끈 Windows 기능 다시 켜기
+if (Test-Path "$HOME\windows-features-backup.txt") {
+  foreach ($name in Get-Content "$HOME\windows-features-backup.txt") {
+    dism.exe /online /enable-feature /featurename:$name /all /norestart
+  }
+}
+```
+
+WSL2를 다시 사용하려면 이어서 다음 명령어도 실행합니다. WSL2에 필요한 '가상 머신 플랫폼' 기능을 켭니다.
+
+```powershell
+dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
+```
+
+> Windows 기능은 '제어판 - 프로그램 및 기능 - Windows 기능 켜기/끄기'에서 직접 체크해도 됩니다.
+
+모두 실행한 후 시작 메뉴에서 **'다시 시작'**을 선택합니다. ('시스템 종료' 후 다시 켜면 적용되지 않을 수 있음)
+
+#### WSL1을 WSL2로 되돌리기
+
+위의 명령어만으로는 WSL1으로 변환한 배포판이 WSL2로 바뀌지 않습니다. 다시 시작한 후 PowerShell에서 다음 명령어를 실행합니다. 배포판 이름이 다르면 `Ubuntu-24.04`를 바꿔서 실행합니다.
+
+```powershell
+wsl.exe --shutdown
+
+# WSL2로 변환하고 새로 설치할 배포판의 기본 버전도 2로 지정
+wsl.exe --set-version Ubuntu-24.04 2
+wsl.exe --set-default-version 2
+
+# VERSION이 2인지 확인
+wsl.exe -l -v
+```
+
+- 변환할 때 가상화가 활성화되지 않았다는 오류가 나면 '가상 머신 플랫폼' 기능이 켜져 있는지, BIOS(UEFI)에서 가상화(Intel VT-x, AMD SVM)가 켜져 있는지 확인
+- WSL2로 되돌리면 VirtualBox가 다시 호환 모드로 동작하므로 k8s VM이 느려지거나 멈출 수 있음
 
 ## 기본 설치 사항 : k8s 1.37
 
@@ -33,12 +195,12 @@
 
 ### 1.37 설치
 
-- ubuntu-26.04
+- ubuntu-24.04
 - node
   - master1 : 192.168.56.201 - 2vcpu, 4GB Memory
   - master2 : 192.168.56.202 - 2vcpu, 4GB Memory (선택 사항)
   - master3 : 192.168.56.203 - 2vcpu, 4GB Memory (선택 사항)
-  - API 서버용 가상 IP : 192.168.56.200 (k8s-api)
+  - API 서버용 가상 IP : 192.168.56.200
   - worker1 : 192.168.56.211 - 1vcpu, 3GB Memory
   - worker2 : 192.168.56.212 - 1vcpu, 3GB Memory
   - worker3 : 192.168.56.213 - 1vcpu, 3GB Memory
@@ -50,6 +212,7 @@
 
 ### 기본 환경 설치
 
+- [Hyper-V 끄기](#hyper-v-끄기)를 먼저 진행
 - Oracle VirtualBox 설치 - https://www.virtualbox.org
 - Vagrant 설치 - https://developer.hashicorp.com/vagrant/install?product_intent=vagrant
 
@@ -91,7 +254,7 @@ ssh user1@192.168.56.201
 
 ```sh
 # kubeadm을 이용한 k8s cluster 초기화
-sudo kubeadm init --control-plane-endpoint=k8s-api:6443 --upload-certs --apiserver-advertise-address=192.168.56.201 --pod-network-cidr=10.244.0.0/16
+sudo kubeadm init --control-plane-endpoint=192.168.56.200:6443 --upload-certs --apiserver-advertise-address=192.168.56.201 --pod-network-cidr=10.244.0.0/16
 
 # kubeconfig 파일을 로컬 master1의 vagrant 사용자의 홈디렉토리에 복사
 mkdir -p $HOME/.kube
@@ -126,7 +289,7 @@ ssh user1@192.168.56.203
 
 # kubeadm init 출력 중 --control-plane 옵션이 있는 join 명령어에 sudo와 --apiserver-advertise-address를 붙여서 실행함
 # --apiserver-advertise-address에는 해당 노드의 IP를 지정 (master3는 192.168.56.203)
-$ sudo kubeadm join k8s-api:6443 --token <token> --discovery-token-ca-cert-hash sha256:<hash> --control-plane --certificate-key <key> --apiserver-advertise-address=192.168.56.202
+$ sudo kubeadm join 192.168.56.200:6443 --token <token> --discovery-token-ca-cert-hash sha256:<hash> --control-plane --certificate-key <key> --apiserver-advertise-address=192.168.56.202
 
 # certificate-key는 2시간 후 만료됨. 만료되었다면 master1에서 다시 생성
 # sudo kubeadm init phase upload-certs --upload-certs
@@ -144,7 +307,7 @@ ssh user1@192.168.56.212
 ssh user1@192.168.56.213
 
 # master1에서 kubeadm init 명령어 수행후 콘솔에 출력된 join 명령어 앞에 sudo를 붙여서 실행함. 형식은 다음과 같음
-$ sudo kubeadm join k8s-api:6443 --token <token> --discovery-token-ca-cert-hash sha256:<hash>
+$ sudo kubeadm join 192.168.56.200:6443 --token <token> --discovery-token-ca-cert-hash sha256:<hash>
 
 # 만일 token과 hash 값을 알수 없다면 master1에서 다음 명령어 실행하여 확인
 # kubeadm token list

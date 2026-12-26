@@ -75,8 +75,8 @@ if [[ "${ID}" != "ubuntu" ]]; then
     fail "이 스크립트는 Ubuntu용입니다. 현재 OS: ${ID}"
 fi
 
-if [[ "${VERSION_ID}" != "26.04" ]]; then
-    echo "[WARN] Ubuntu 26.04가 아닙니다. 현재 버전: ${VERSION_ID}"
+if [[ "${VERSION_ID}" != "24.04" ]]; then
+    echo "[WARN] Ubuntu 24.04가 아닙니다. 현재 버전: ${VERSION_ID}"
 fi
 
 ########################################

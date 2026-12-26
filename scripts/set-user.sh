@@ -15,7 +15,7 @@ echo "### user1 사용자 등록 완료"
 echo "vagrant:asdf" | chpasswd
 echo "### vagrant 사용자 암호 변경 완료"
 
-# ssh 암호 로그인 허용 (cloud image는 기본적으로 비활성화되어 있음)
+# ssh 암호 로그인 허용 (box에 따라 비활성화되어 있을 수 있음)
 # sshd는 먼저 읽은 값을 사용하므로 파일 이름을 00-으로 시작함
 echo "PasswordAuthentication yes" > /etc/ssh/sshd_config.d/00-password-auth.conf
 sshd -t

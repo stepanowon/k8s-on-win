@@ -2,22 +2,16 @@
 # vi: set ft=ruby :
 
 Vagrant.configure("2") do |config|
-  config.vm.box     = "stepanowon/ubuntu-26.04"
-  config.vm.box_url = "https://stepanowon.github.io/vagrant-boxes/ubuntu-26.04.json"
+  config.vm.box     = "stepanowon/ubuntu-24.04"
+  config.vm.box_url = "https://stepanowon.github.io/vagrant-boxes/ubuntu-24.04.json"
   
   config.vm.provider "virtualbox" do |vb|
     vb.memory = 4096
     vb.cpus = 2
-    # box의 I/O APIC이 꺼져 있어 켜지 않으면 vCPU가 1개만 인식됨
-    vb.customize ["modifyvm", :id, "--ostype", "Ubuntu_64", "--ioapic", "on"]
   end
 
   # Hyper-V가 켜진 윈도우에서는 부팅이 느리므로 대기 시간을 늘림
   config.vm.boot_timeout = 900
-  # box의 기본 디스크(10GB)는 컨테이너 이미지를 저장하기에 부족함
-  config.vm.disk :disk, size: "40GB", primary: true
-  # box에서 비활성화된 공유 폴더를 다시 활성화함
-  config.vm.synced_folder ".", "/vagrant", disabled: false
 
   # master1은 항상 설치하고, master2, master3는 HA 구성을 선택할 때만 설치함
   #   단일 master : vagrant up
@@ -43,7 +37,7 @@ Vagrant.configure("2") do |config|
       node.vm.provider "virtualbox" do |vb|
         vb.name = "worker#{'%01d' % i}"
         vb.cpus = 1
-        vb.memory = 3072
+        vb.memory = 2048
       end
     end
   end
